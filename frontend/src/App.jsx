@@ -5,9 +5,10 @@ import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/ProfilePage";
 import { Toaster } from "react-hot-toast";
 import { AuthContext } from "./context/AuthContext";
+import ApiLoader from "./components/ApiLoader";
 
 const App = () => {
-  const { authUser, loading } = useContext(AuthContext); // ✅ added loading
+  const { authUser, loading, apiLoading } = useContext(AuthContext);
   const [fadeIn, setFadeIn] = useState(false);
 
   useEffect(() => {
@@ -15,10 +16,9 @@ const App = () => {
     return () => clearTimeout(timer);
   }, []);
 
-  // ✅ Show loading screen while checking auth
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-black text-white text-xl">
+      <div className="flex h-screen items-center justify-center bg-black text-xl text-white">
         Checking authentication...
       </div>
     );
@@ -30,6 +30,7 @@ const App = () => {
         fadeIn ? "opacity-100" : "opacity-0"
       }`}
     >
+      <ApiLoader isVisible={apiLoading} />
       <Toaster />
       <Routes>
         <Route

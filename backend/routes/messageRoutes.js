@@ -1,6 +1,8 @@
 import express from "express";
 import { protectRoute } from "../middleware/auth.js";
 import {
+  clearChatForMe,
+  deleteMessageForMe,
   getMessages,
   getusersForSidebar,
   markMessageAsSeen,
@@ -11,7 +13,9 @@ const messageRouter = express.Router();
 
 // ✅ static first
 messageRouter.get("/users", protectRoute, getusersForSidebar);
-messageRouter.get("/mark/:id", protectRoute, markMessageAsSeen);
+messageRouter.put("/mark/:id", protectRoute, markMessageAsSeen);
+messageRouter.delete("/delete/:id", protectRoute, deleteMessageForMe);
+messageRouter.put("/clear/:id", protectRoute, clearChatForMe);
 
 // ✅ dynamic after static
 messageRouter.get("/:id", protectRoute, getMessages);

@@ -1,5 +1,6 @@
 import { generateToken } from "../lib/utils.js";
 import User from "../models/User.js";
+import Message from "../models/Message.js";
 import bcrypt from "bcryptjs";
 import cloudinary from "../lib/cloudinary.js";
 
@@ -100,5 +101,60 @@ export const updateProfile = async (req, res) => {
   } catch (error) {
     console.log(error.message);
     res.json({ success: false, message: error.message });
+  }
+};
+
+// block or unblock a user
+export const toggleBlockUser = async (req, res) => {
+  try {
+    const userId = req.user._id.toString();
+    const targetUserId = req.params.id;
+
+    if (userId === targetUserId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "You cannot block yourself" });
+    }
+
+    const targetUser = await User.findById(targetUserId).select("_id fullName");
+    if (!targetUser) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+    }
+
+    const me = await User.findById(userId).select("blockedUsers");
+    const alreadyBlocked = me.blockedUsers.some(
+      (id) => id.toString() === targetUserId
+    );
+
+    const update = alreadyBlocked
+      ? { $pull: { blockedUsers: targetUserId } }
+      : { $addToSet: { blockedUsers: targetUserId } };
+
+    const updatedUser = await User.findByIdAndUpdate(userId, update, {
+      new: true,
+    }).select("-password");
+
+    await Message.create({
+      senderId: userId,
+      receiverId: targetUserId,
+      text: alreadyBlocked
+        ? `You unblocked ${targetUser.fullName}`
+        : `You blocked ${targetUser.fullName}`,
+      messageType: "system",
+      onlyVisibleTo: userId,
+      seen: true,
+    });
+
+    res.json({
+      success: true,
+      blocked: !alreadyBlocked,
+      user: updatedUser,
+      message: alreadyBlocked ? "User unblocked" : "User blocked",
+    });
+  } catch (error) {
+    console.log(error.message);
+    res.status(500).json({ success: false, message: error.message });
   }
 };

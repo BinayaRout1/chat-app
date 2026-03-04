@@ -45,8 +45,13 @@ app.use("/api/status", (req, res) => res.send("Server is live"));
 app.use("/api/auth", userRouter);
 app.use("/api/messages", messageRouter);
 
-// Connect to MongoDB
-await connectDB();
+// Connect to MongoDB before accepting requests
+try {
+  await connectDB();
+} catch (error) {
+  console.error("Server startup aborted:", error.message);
+  process.exit(1);
+}
 
 if (process.env.NODE_ENV !== "production") {
   const PORT = process.env.PORT || 5000;

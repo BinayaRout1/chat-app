@@ -13,9 +13,9 @@ export const AuthProvider = ({ children }) => {
   const [authUser, setAuthUser] = useState(null);
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [socket, setSocket] = useState(null);
-  const [loading, setLoading] = useState(true); // ✅ NEW
+  const [loading, setLoading] = useState(true);
+  const [activeApiRequests, setActiveApiRequests] = useState(0);
 
-  // Connect Socket
   const connectSocket = (userData) => {
     if (!userData || socket?.connected) return;
 
@@ -31,7 +31,6 @@ export const AuthProvider = ({ children }) => {
     });
   };
 
-  // Check authentication on refresh
   const checkAuth = async () => {
     try {
       const { data } = await axios.get("/api/auth/check");
@@ -47,18 +46,17 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem("token");
       toast.error(error.message);
     } finally {
-      setLoading(false); // ✅ done checking
+      setLoading(false);
     }
   };
 
-  // Login function
   const login = async (state, credentials) => {
     try {
       const { data } = await axios.post(`/api/auth/${state}`, credentials);
       if (data.success) {
         setAuthUser(data.userData);
         connectSocket(data.userData);
-        axios.defaults.headers.common["token"] = data.token;
+        axios.defaults.headers.common.token = data.token;
         setToken(data.token);
         localStorage.setItem("token", data.token);
         toast.success(data.message);
@@ -70,18 +68,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Logout function
   const logout = () => {
     localStorage.removeItem("token");
     setToken(null);
     setAuthUser(null);
     setOnlineUsers([]);
-    axios.defaults.headers.common["token"] = null;
+    axios.defaults.headers.common.token = null;
     if (socket) socket.disconnect();
     toast.success("Logged out successfully");
   };
 
-  // Update profile
   const updateProfile = async (body) => {
     try {
       const { data } = await axios.put("/api/auth/update-profile", body);
@@ -94,14 +90,45 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // On mount: set axios headers and check auth if token exists
   useEffect(() => {
     if (token) {
-      axios.defaults.headers.common["token"] = token;
+      axios.defaults.headers.common.token = token;
       checkAuth();
     } else {
-      setLoading(false); // ✅ no token, no need to wait
+      setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const requestInterceptor = axios.interceptors.request.use(
+      (config) => {
+        if (!config?.skipLoader) {
+          setActiveApiRequests((prev) => prev + 1);
+        }
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
+
+    const responseInterceptor = axios.interceptors.response.use(
+      (response) => {
+        if (!response.config?.skipLoader) {
+          setActiveApiRequests((prev) => Math.max(prev - 1, 0));
+        }
+        return response;
+      },
+      (error) => {
+        if (!error.config?.skipLoader) {
+          setActiveApiRequests((prev) => Math.max(prev - 1, 0));
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return () => {
+      axios.interceptors.request.eject(requestInterceptor);
+      axios.interceptors.response.eject(responseInterceptor);
+    };
   }, []);
 
   const value = {
@@ -112,7 +139,8 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     updateProfile,
-    loading, // ✅ expose loading
+    loading,
+    apiLoading: activeApiRequests > 0,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

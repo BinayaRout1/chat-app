@@ -47,12 +47,12 @@ const Sidebar = () => {
 
   return (
     <div
-      className={`bg-[#818582]/10 h-full p-5 rounded-r-xl overflow-y-scroll text-white ${
+      className={`bg-[#818582]/10 h-full p-5 rounded-r-xl overflow-hidden text-white flex flex-col ${
         selectedUser ? "max-md:hidden" : ""
       }`}
     >
       {/* HEADER */}
-      <div className="pb-5">
+      <div className="pb-5 shrink-0">
         <div className="flex justify-between items-center">
           <img src={assets.logo} alt="logo" className="max-w-40" />
 
@@ -105,7 +105,7 @@ const Sidebar = () => {
       </div>
 
       {/* Users List */}
-      <div className="flex flex-col">
+      <div className="flex-1 overflow-y-auto flex flex-col pr-1">
         {filteredUsers.map((user, index) => (
           <div
             onClick={() => {

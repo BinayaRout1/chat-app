@@ -14,7 +14,10 @@ const messageSchema = new mongoose.Schema(
     },
     text: { type: String },
     image: { type: String },
+    messageType: { type: String, enum: ["text", "system"], default: "text" },
+    onlyVisibleTo: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     seen: { type: Boolean, default: false },
+    deletedFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   },
   { timestamps: true }
 );
